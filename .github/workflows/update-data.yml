@@ -43,6 +43,8 @@ jobs:
       - name: Run tests
         run: python3 -m unittest discover -s tests
       - name: Collect and validate public data
+        id: collect
+        continue-on-error: true
         env:
           HOLDERS: ${{ inputs.holders }}
         run: |
@@ -68,3 +70,8 @@ jobs:
           path: web
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Report incomplete collection
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "::warning::Published the last validated snapshot, but some data sources failed. Inspect the collection log and run quality record."
+          exit 1
