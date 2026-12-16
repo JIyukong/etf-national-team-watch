@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="宽基 ETF 份额、净申购估算、数据质量与国家队披露持有人观察。">
+  <title>国家队 ETF 持仓与份额观察 · 数据质量终端</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要内容</a>
+  <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="6.5"></circle>
+      <path d="m16 16 4.5 4.5"></path>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14M14 7l5 5-5 5"></path>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </symbol>
+    <symbol id="i-database" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5" rx="7" ry="3"></ellipse>
+      <path d="M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5M5 12v7c0 1.7 3.1 3 7 3s7-1.3 7-3v-7"></path>
+    </symbol>
+  </svg>
+
+  <div class="top-rule" aria-hidden="true"><span></span></div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="identity">
+        <div class="eyebrow"><span class="eyebrow-mark">ETF / DISCLOSURE MONITOR</span><span class="edition">CN · 静态数据看板</span></div>
+        <h1>国家队 ETF 持仓与份额观察</h1>
+        <p class="subtitle">份额变动追踪 <span>/</span> 净申购估算 <span>/</span> 披露质量核验</p>
+      </div>
+      <div class="header-meta">
+        <div class="as-of-block">
+          <span class="meta-label">最新份额日期</span>
+          <strong id="header-share-date" class="date-display">—</strong>
+        </div>
+        <div class="generated-block">
+          <span class="meta-label">数据生成时间</span>
+          <time id="generated-at" datetime="">—</time>
+          <span id="generated-local" class="generated-local">等待数据载入</span>
+        </div>
+        <div class="status-row">
+          <span id="dataset-status" class="status-badge is-pending"><i aria-hidden="true"></i>正在读取本地数据</span>
+          <span id="run-status" class="status-badge is-pending"><i aria-hidden="true"></i>运行状态读取中</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section id="data-error" class="error-panel" role="alert" hidden>
+      <div class="error-code">DATA / UNAVAILABLE</div>
+      <h2>未能载入 ETF 看板数据</h2>
+      <p id="error-message">请确认已生成 <code>web/data/data.js</code>，并通过 <code>window.ETF_WATCH_DATA</code> 提供数据。本页面不会使用演示数值替代。</p>
+      <div class="error-help">生成数据后刷新本页；如直接双击打开 HTML，请确认浏览器允许加载同目录脚本，或使用本地静态 HTTP 服务。</div>
+    </section>
+
+    <div id="dashboard" hidden>
+      <section class="kpi-grid" aria-label="核心汇总">
+        <article class="kpi-card kpi-primary">
+          <div class="kpi-heading"><span>总份额</span><span class="kpi-index">01</span></div>
+          <div class="kpi-value"><span id="summary-shares">—</span><small>亿份</small></div>
+          <p id="summary-share-coverage" class="kpi-note">已披露最新份额的 ETF</p>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-heading"><span>较上一有效日份额变化</span><span class="kpi-index">02</span></div>
+          <div class="kpi-value"><span id="summary-delta">—</span><small>亿份</small></div>
+          <p id="summary-delta-note" class="kpi-note">按各基金上一有效份额日</p>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-heading"><span>净申购估算覆盖</span><span class="kpi-index">03</span></div>
+          <div class="kpi-value"><span id="summary-flow-coverage">—</span><small>只有可估算样本计入</small></div>
+          <p class="kpi-note">覆盖数 / 有最新份额总数</p>
+        </article>
+        <article class="kpi-card kpi-flow">
+          <div class="kpi-heading"><span>净申购估算</span><span class="kpi-index">04</span></div>
+          <div class="kpi-value"><span id="summary-flow">—</span><small>亿元</small></div>
+          <p id="summary-flow-note" class="kpi-note">份额变化 × 可得 NAV，不等同实际资金流</p>
+        </article>
+      </section>
+
+      <section class="scope-panel" aria-labelledby="scope-title">
+        <div class="scope-heading">
+          <span class="section-kicker">READ BEFORE USE</span>
+          <h2 id="scope-title">口径说明</h2>
+          <span class="scope-stamp">非交易指令依据</span>
+        </div>
+        <div class="scope-grid">
+          <article>
+            <span class="scope-number">01</span>
+            <div><h3 id="proxy-title">宽基池 ≠ 实际国家队持仓</h3><p id="proxy-note">宽基观察池的份额变化是市场申赎代理指标，不能等同于中央汇金买卖。</p></div>
+          </article>
+          <article>
+            <span class="scope-number">02</span>
+            <div><h3>份额变化 ≠ 汇金买卖</h3><p>份额为基金全市场口径；估算金额使用可得基金 NAV，未覆盖样本不按零处理，也不代表汇金或其他国家队资金的净买卖。</p></div>
+          </article>
+          <article>
+            <span class="scope-number">03</span>
+            <div><h3>十大持有人仅半年报 / 年报披露</h3><p id="absence-note">仅展示前十大持有人中可见的国家队记录。“上期前十未见”不等于清仓，也可能是仍持有但未进入前十。</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="quality-section" aria-labelledby="quality-title">
+        <div class="section-heading">
+          <div><span class="section-kicker">DATA QUALITY / FLAGS</span><h2 id="quality-title">质量警告</h2></div>
+          <p>按有最新份额记录的 ETF 计数；同一基金可命中多项。</p>
+        </div>
+        <div id="quality-grid" class="quality-grid"></div>
+      </section>
+
+      <section class="etf-section" aria-labelledby="etf-title">
+        <div class="section-heading table-heading">
+          <div><span class="section-kicker">FUND UNIVERSE</span><h2 id="etf-title">ETF 份额与估算明细</h2></div>
+          <span id="filter-count" class="record-count">—</span>
+        </div>
+        <div class="table-toolbar">
+          <label class="search-field" for="etf-search">
+            <svg aria-hidden="true"><use href="#i-search"></use></svg>
+            <span class="sr-only">搜索基金代码或名称</span>
+            <input id="etf-search" type="search" placeholder="搜索代码 / 名称，如 510300 或沪深300" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="index-field" for="index-filter">
+            <span>跟踪指数</span>
+            <select id="index-filter"><option value="">全部指数</option></select>
+          </label>
+          <button id="reset-filters" class="reset-button" type="button">重置筛选</button>
+        </div>
+
+        <div class="table-frame" tabindex="0" role="region" aria-label="ETF 明细表格，可横向滚动">
+          <table class="data-table etf-table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-fund">基金 / 代码</th>
+                <th scope="col">指数 / 交易所</th>
+                <th scope="col" class="numeric">最新份额日</th>
+                <th scope="col" class="numeric">份额<br><span>亿份</span></th>
+                <th scope="col" class="numeric">较上一有效日<br><span>亿份 / 上期日期</span></th>
+                <th scope="col" class="numeric">净申购估算<br><span>亿元</span></th>
+                <th scope="col" class="numeric">NAV<br><span>单位净值 / 日期</span></th>
+                <th scope="col">质量标记</th>
+                <th scope="col" class="action-col"><span class="sr-only">详情</span></th>
+              </tr>
+            </thead>
+            <tbody id="etf-rows"></tbody>
+          </table>
+          <div id="table-empty" class="empty-state" hidden>
+            <strong>没有符合筛选条件的 ETF</strong>
+            <span>请更换代码、名称关键词或清除指数筛选。</span>
+          </div>
+        </div>
+        <p class="table-footnote">点击任意行查看近 260 个份额点、基础档案及披露持有人。空值显示“—”，不参与汇总补零。</p>
+      </section>
+
+      <section class="checks-section" aria-labelledby="checks-title">
+        <div class="section-heading">
+          <div><span class="section-kicker">VALIDATION LEDGER</span><h2 id="checks-title">数据质量核验记录</h2></div>
+          <p>最近最多 100 条原始核验日志，详情保留 JSON 字段。</p>
+        </div>
+        <div class="table-frame checks-frame" tabindex="0" role="region" aria-label="质量核验记录，可横向滚动">
+          <table class="data-table checks-table">
+            <thead><tr><th scope="col">核验时间</th><th scope="col">代码</th><th scope="col">核验日期</th><th scope="col">类型</th><th scope="col">结果</th><th scope="col">详情</th></tr></thead>
+            <tbody id="check-rows"></tbody>
+          </table>
+          <div id="checks-empty" class="empty-state" hidden><strong>暂无核验记录</strong><span>数据库尚未写入 checks，不代表所有数据均已通过核验。</span></div>
+        </div>
+      </section>
+
+      <details class="sources-panel">
+        <summary>数据来源、提交版本与口径说明</summary>
+        <div id="source-list" class="source-list"></div>
+        <p class="table-footnote">参考快照与交易所直采分开标记；同日看板优先采用交易所来源。日度份额变化是全市场申赎代理，不能直接认定为中央汇金或其他国家队买卖。</p>
+      </details>
+
+      <footer class="page-footer">
+        <div class="footer-brand"><svg aria-hidden="true"><use href="#i-database"></use></svg><span>ETF WATCH / LOCAL STATIC EDITION</span></div>
+        <p>本页仅作数据整理与研究记录，不构成投资建议。所有数值以原始披露及本地数据库为准。</p>
+      </footer>
+    </div>
+  </main>
+
+  <dialog id="etf-dialog" class="detail-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <span class="section-kicker">FUND DOSSIER</span>
+          <h2 id="dialog-title">ETF 详情</h2>
+          <p id="dialog-subtitle"></p>
+        </div>
+        <button id="dialog-close" class="icon-button" type="button" aria-label="关闭详情"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </header>
+      <div id="dialog-content" class="dialog-content"></div>
+    </div>
+  </dialog>
+
+  <noscript><div class="noscript-warning">此看板需要 JavaScript 才能呈现数据，请在浏览器中启用 JavaScript。</div></noscript>
+  <script src="data/data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

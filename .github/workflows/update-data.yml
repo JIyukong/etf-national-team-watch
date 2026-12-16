@@ -1,0 +1,70 @@
+name: update-data
+
+on:
+  schedule:
+    - cron: "0 11 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      holders:
+        description: "Also refresh the latest top-ten holder reports"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: etf-watch-pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data/etf_watch.db
+            data/etf_watch.db-shm
+            data/etf_watch.db-wal
+          key: etf-watch-${{ github.run_id }}
+          restore-keys: |
+            etf-watch-
+      - name: Run tests
+        run: python3 -m unittest discover -s tests
+      - name: Collect and validate public data
+        env:
+          HOLDERS: ${{ inputs.holders }}
+        run: |
+          if [ "$HOLDERS" = "true" ]; then
+            python3 -m etf_watch update --holders
+          else
+            python3 -m etf_watch update
+          fi
+      - name: Commit validated data snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/data.js
+          if git diff --cached --quiet; then
+            echo "No data changes to commit"
+          else
+            git commit -m "chore: update ETF disclosure data"
+            git push
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4
